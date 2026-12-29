@@ -141,12 +141,11 @@ class LoopTest {
     @Test
     fun `Renderer should produce expected state when trigger Action emitted`() = runTest {
         val testModel = TestModel(title = "Hello")
-        val testEffect = object : TestEffect {
-            override suspend fun ActionEmitter<TestModel, TestDependency>.trigger(dependency: TestDependency?) =
-                emit(object : TestAction {
-                    override fun proceed(model: TestModel) =
-                        next(model.copy(title = "Triggered"))
-                })
+        val testEffect = TestEffect {
+            emit(object : TestAction {
+                override fun proceed(model: TestModel) =
+                    next(model.copy(title = "Triggered"))
+            })
         }
         val testAction = object : TestAction {
             override fun proceed(model: TestModel) =
@@ -179,12 +178,11 @@ class LoopTest {
     @Test
     fun `Renderer should produce expected state when outcome Action emitted`() = runTest {
         val testModel = TestModel(title = "Hello")
-        val testEffect = object : TestEffect {
-            override suspend fun ActionEmitter<TestModel, TestDependency>.trigger(dependency: TestDependency?) =
-                emit(object : TestAction {
-                    override fun proceed(model: TestModel) =
-                        next(model.copy(title = "Triggered"))
-                })
+        val testEffect = TestEffect {
+            emit(object : TestAction {
+                override fun proceed(model: TestModel) =
+                    next(model.copy(title = "Triggered"))
+            })
         }
         val testAction = object : TestAction {
             override fun proceed(model: TestModel) =
