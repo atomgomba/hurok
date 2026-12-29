@@ -37,12 +37,13 @@ import kotlinx.coroutines.CoroutineScope
  *
  * @param builder used to create the underlying Loop
  * @param args arguments to pass to the Loop when created or to apply when the Loop already exists
- * @param childOf set of loops that serve as parents for this loop
- * @param scope the scope for launching actions in
- * @param key used for storing the ViewModel
+ * @param childOf set of loops that serve as parents for this loop, see [com.ekezet.hurok.Loop.attachTo]
+ * @param scope the scope for launching actions and effects in
+ * @param key used for storing the ViewModel, the model class name by default
  * @param loopStateCollector can provide different methods for collecting Loop state
- * @param content composable function used by the Loop
- * @throws IllegalStateException when [builder] result is not a Loop instance
+ * @param content composable function receiving the current state and an emit function
+ * @throws IllegalArgumentException when a parent in [childOf] cannot accept this loop as a child,
+ * or when [args] is not `null` but the loop has no args applyer
  */
 @Throws(IllegalStateException::class)
 @Composable

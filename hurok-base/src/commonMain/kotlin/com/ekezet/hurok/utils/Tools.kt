@@ -11,6 +11,7 @@ import com.ekezet.hurok.Renderer
  * @param model model used for rendering
  * @param renderer [com.ekezet.hurok.Renderer] instance used for rendering
  * @return a state based on the input arguments
+ * @see Renderer.renderState
  */
 @Deprecated("Just create a Renderer instance and call renderState() instead")
 inline fun <TState : Any, TModel : Any, TArgs, TDependency, TAction : Action<TModel, TDependency>, TRenderer : Renderer<TState, TModel>, TLoop : Loop<TState, TModel, TArgs, TDependency, TAction>> renderState(

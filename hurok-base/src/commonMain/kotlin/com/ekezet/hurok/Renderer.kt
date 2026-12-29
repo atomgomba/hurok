@@ -7,7 +7,7 @@ package com.ekezet.hurok
  *
  * ```kotlin
  * class ScoreScreenRenderer : Renderer<ScoreScreenState, ScoreScreenModel> {
- *     fun renderState(model: ScoreScreenModel) = ScoreScreenState(
+ *     override fun renderState(model: ScoreScreenModel) = ScoreScreenState(
  *         playerName = model.user.nickname,
  *         score = model.score.roundToInt().toString(),
  *     )
@@ -19,6 +19,8 @@ package com.ekezet.hurok
  */
 fun interface Renderer<out TState, in TModel : Any> {
     /**
+     * Transform the current model into a new state.
+     *
      * @param model current [Loop] model
      * @return a new state
      */

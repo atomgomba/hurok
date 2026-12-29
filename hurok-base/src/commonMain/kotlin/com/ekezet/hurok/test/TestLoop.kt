@@ -12,26 +12,32 @@ import com.ekezet.hurok.utils.DispatcherProvider
 import kotlin.coroutines.CoroutineContext
 
 /**
- * Types used to test the library.
- */
-
-/**
  * Model used in library tests.
+ *
+ * @property title title used in library tests
+ * @property foobar flag used in library tests
  */
 data class TestModel(val title: String = "", val foobar: Boolean = false)
 
 /**
  * State used in library tests.
+ *
+ * @property result result used in library tests
  */
 data class TestState(val result: String)
 
 /**
  * Args used in library tests.
+ *
+ * @property title title used in library tests
+ * @property foobar flag used in library tests, or `null` to keep the current value
  */
 data class TestArgs(val title: String, val foobar: Boolean? = null)
 
 /**
  * Dependency used in library tests.
+ *
+ * @property childEmitter the attached child loop, set via [plus]
  */
 class TestDependency(var childEmitter: TestChildLoop? = null) : HasActionEmitter {
     override fun plus(other: AnyActionEmitter) = when (other) {

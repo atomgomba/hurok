@@ -10,10 +10,8 @@ import kotlin.test.assertEquals
 /**
  * Asserter for action results.
  *
- * @param TModel
- * @param TDependency
- * @property next
- * @constructor Create empty Next asserter
+ * @param TModel the type of the loop model
+ * @param TDependency the type of the loop dependency
  */
 class NextAsserter<TModel : Any, TDependency> internal constructor(
     private val next: Next<TModel, TDependency>,
@@ -24,7 +22,7 @@ class NextAsserter<TModel : Any, TDependency> internal constructor(
     /**
      * Assert that the action didn't mutate the model or emit any effects.
      *
-     * @param message
+     * @param message optional assertion failure message
      */
     fun assertSkipped(message: String? = null) {
         assertEquals(Next(), next, message)
@@ -35,8 +33,8 @@ class NextAsserter<TModel : Any, TDependency> internal constructor(
     /**
      * Assert the resulting model mutated by the action.
      *
-     * @param expected
-     * @param message
+     * @param expected the expected model after the action
+     * @param message optional assertion failure message
      */
     fun assertModel(expected: TModel, message: String? = null) {
         assertEquals(expected, next.model, message)
@@ -46,8 +44,8 @@ class NextAsserter<TModel : Any, TDependency> internal constructor(
     /**
      * Assert the effects emitted by the action.
      *
-     * @param expected
-     * @param message
+     * @param expected the expected set of triggered effects
+     * @param message optional assertion failure message
      */
     fun assertEffects(
         expected: Set<Effect<TModel, TDependency>>, message: String? = null,
@@ -59,7 +57,7 @@ class NextAsserter<TModel : Any, TDependency> internal constructor(
     /**
      * Assert that the action didn't mutate the model.
      *
-     * @param message
+     * @param message optional assertion failure message
      */
     fun assertModelNotChanged(message: String? = null) {
         assertEquals(null, next.model, message)
@@ -69,7 +67,7 @@ class NextAsserter<TModel : Any, TDependency> internal constructor(
     /**
      * Assert that the action didn't emit any effects.
      *
-     * @param message
+     * @param message optional assertion failure message
      */
     fun assertNoEffects(message: String? = null) {
         assertTrue(message, next.effects.isEmpty())
@@ -80,10 +78,8 @@ class NextAsserter<TModel : Any, TDependency> internal constructor(
 /**
  * Apply the action to a model.
  *
- * @param TModel
- * @param TDependency
- * @param action
- * @return
+ * @param action the action to apply
+ * @return the result of the action
  */
 infix fun <TModel : Any, TDependency> TModel.after(
     action: Action<TModel, TDependency>,
@@ -92,10 +88,10 @@ infix fun <TModel : Any, TDependency> TModel.after(
 /**
  * Assert the result of an action.
  *
- * @param TModel
- * @param TDependency
- * @param block
- * @receiver
+ * A model change or triggered effects that are not asserted in [block] fail the assertion,
+ * so every part of the result must be asserted explicitly.
+ *
+ * @param block assertions to run on the result, receiving it as parameter as well
  */
 infix fun <TModel : Any, TDependency> Next<TModel, TDependency>.matches(
     block: NextAsserter<TModel, TDependency>.(next: Next<TModel, TDependency>) -> Unit,

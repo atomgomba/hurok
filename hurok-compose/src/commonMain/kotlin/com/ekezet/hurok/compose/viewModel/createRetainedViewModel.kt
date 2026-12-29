@@ -13,6 +13,14 @@ import com.ekezet.hurok.LoopBuilder
 import com.ekezet.hurok.test.CoverageIgnore
 import kotlin.reflect.KClass
 
+/**
+ * Create or retrieve the retained [LoopViewModel] for [key], building the loop with [builder] on first creation.
+ *
+ * @param builder used to create the underlying Loop
+ * @param args arguments to pass to the Loop when it is created
+ * @param key used for storing the ViewModel
+ * @return the retained [LoopViewModel]
+ */
 @Composable
 @NonRestartableComposable
 @CoverageIgnore

@@ -4,7 +4,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +13,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.coroutines.CoroutineContext
 
@@ -27,7 +25,12 @@ import kotlin.coroutines.CoroutineContext
  * @param argsApplyer method to apply new args to the model
  * @param onStart block to run before beginning to collect the loop actions
  * @param dependency dependency container
- * @param effectContext dispatcher for launching effects
+ * @param effectContext dispatcher for launching effects, [DefaultEffectContext] by default
+ * @param TState the type of the state produced by [renderer]
+ * @param TModel the type of the model
+ * @param TArgs the type of the input arguments
+ * @param TDependency the type of the dependency container
+ * @param TAction the type of actions this loop accepts
  */
 abstract class Loop<out TState : Any, TModel : Any, in TArgs, TDependency, in TAction : Action<TModel, TDependency>>(
     model: TModel,
@@ -49,11 +52,14 @@ abstract class Loop<out TState : Any, TModel : Any, in TArgs, TDependency, in TA
         },
     )
 
+    /** The state rendered from the current model. */
     val latestState: TState
         get() = renderer.renderState(currentModel.value)
 
     /**
-     * The current state produced by this loop
+     * The current state produced by this loop.
+     *
+     * Consecutive equal states are not emitted again.
      */
     val state: Flow<TState> = currentModel
         .map(renderer::renderState)
@@ -72,6 +78,14 @@ abstract class Loop<out TState : Any, TModel : Any, in TArgs, TDependency, in TA
 
     private var lastArgs: TArgs? = args
 
+    /**
+     * Emit an action to be processed by this loop.
+     *
+     * The action is launched asynchronously in the scope passed to [launchIn].
+     *
+     * @param action the action to emit
+     * @throws IllegalStateException if the loop has not been started with [launchIn] yet
+     */
     final override fun emit(action: Action<TModel, TDependency>) {
         scope.launch {
             @Suppress("UNCHECKED_CAST") actions.emit(action as TAction)
@@ -81,9 +95,11 @@ abstract class Loop<out TState : Any, TModel : Any, in TArgs, TDependency, in TA
     /**
      * Apply new arguments to this loop.
      *
+     * Does nothing if [args] is equal to the previously applied arguments.
+     *
      * @param args new arguments
      * @return the loop
-     * @throws IllegalStateException if [argsApplyer] is null
+     * @throws IllegalArgumentException if [argsApplyer] is null
      */
     fun applyArgs(args: TArgs & Any): Loop<TState, TModel, TArgs, TDependency, TAction> {
         requireNotNull(argsApplyer) { "argsApplyer must not be null" }
@@ -100,14 +116,14 @@ abstract class Loop<out TState : Any, TModel : Any, in TArgs, TDependency, in TA
     /**
      * Start the loop in the given scope.
      *
-     * @param scope the scope used to launch actions
+     * Actions and effects are launched in [scope], and [onStart] runs before action
+     * collection begins.
+     *
+     * @param scope the scope used to launch actions and effects
      * @return the coroutine [Job] launched
      */
     @Throws(IllegalArgumentException::class)
     fun launchIn(scope: CoroutineScope): Job {
-        if (::_scope.isInitialized && _scope.isActive) {
-            scope.cancel()
-        }
         _scope = scope
         return actions
             .onStart { onStart() }
@@ -118,7 +134,7 @@ abstract class Loop<out TState : Any, TModel : Any, in TArgs, TDependency, in TA
     /**
      * Start the loop in the given scope.
      *
-     * @param scope the scope used to launch actions
+     * @param scope the scope used to launch actions and effects
      * @return the coroutine [Job] launched
      * @see launchIn
      */
@@ -137,6 +153,7 @@ abstract class Loop<out TState : Any, TModel : Any, in TArgs, TDependency, in TA
      * The dependency of the parent loop must implement [HasActionEmitter] for this to work.
      *
      * @param parent loop serving as the parent
+     * @throws IllegalArgumentException if [parent] is not a [Loop] whose dependency implements [HasActionEmitter]
      */
     fun attachTo(parent: AnyActionEmitter) {
         val container = (parent as? AnyLoop)?.dependency as? HasActionEmitter
@@ -156,6 +173,13 @@ abstract class Loop<out TState : Any, TModel : Any, in TArgs, TDependency, in TA
     }
 }
 
+/** Type that represents any [Loop]. */
 typealias AnyLoop = Loop<*, *, *, *, *>
 
+/**
+ * Default [CoroutineContext] for launching [Effect]s when a [Loop] is created
+ * without an explicit effect context.
+ *
+ * This is the IO dispatcher on Android and JVM, and the Default dispatcher on JS.
+ */
 expect val DefaultEffectContext: CoroutineContext
