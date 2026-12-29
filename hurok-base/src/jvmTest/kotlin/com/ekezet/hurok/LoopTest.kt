@@ -8,6 +8,7 @@ import com.ekezet.hurok.test.TestEffect
 import com.ekezet.hurok.test.TestLoop
 import com.ekezet.hurok.test.TestModel
 import com.ekezet.hurok.test.TestState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -15,9 +16,11 @@ import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LoopTest {
@@ -121,7 +124,7 @@ class LoopTest {
         )
 
         backgroundScope.launch(UnconfinedTestDispatcher()) {
-            subject.startIn(this)
+            subject.launchIn(this)
             subject.emit {
                 next(it.copy(title = "Foobar"))
             }
@@ -161,7 +164,7 @@ class LoopTest {
         )
 
         backgroundScope.launch(UnconfinedTestDispatcher()) {
-            subject.startIn(this)
+            subject.launchIn(this)
         }
 
         val expectedState = TestState(
@@ -176,7 +179,7 @@ class LoopTest {
     }
 
     @Test
-    fun `Renderer should produce expected state when outcome Action emitted`() = runTest {
+    fun `Renderer should produce expected state when next Action with effect emitted`() = runTest {
         val testModel = TestModel(title = "Hello")
         val testEffect = TestEffect {
             emit(object : TestAction {
@@ -198,7 +201,7 @@ class LoopTest {
         )
 
         backgroundScope.launch(UnconfinedTestDispatcher()) {
-            subject.startIn(this)
+            subject.launchIn(this)
         }
 
         val expectedState = TestState(
@@ -232,7 +235,7 @@ class LoopTest {
         )
 
         backgroundScope.launch(UnconfinedTestDispatcher()) {
-            subject.startIn(this)
+            subject.launchIn(this)
             subject.emit(testAction)
         }
 
@@ -304,5 +307,48 @@ class LoopTest {
         childEmitter.attachTo(subject)
 
         assertEquals(childEmitter, testDependency.childEmitter)
+    }
+
+    @Test
+    fun `Renderer should produce expected state while previous effect is suspended`() = runTest {
+        val testModel = TestModel(title = "Hello")
+        val effectStarted = CompletableDeferred<Unit>()
+        val effectRelease = CompletableDeferred<Unit>()
+        val testEffect = TestEffect {
+            effectStarted.complete(Unit)
+            effectRelease.await()
+        }
+        val triggerAction = object : TestAction {
+            override fun proceed(model: TestModel) =
+                trigger(testEffect)
+        }
+        val nextAction = object : TestAction {
+            override fun proceed(model: TestModel) =
+                next(model.copy(title = "Updated"))
+        }
+
+        val subject = TestLoop(
+            model = testModel,
+            renderer = { model ->
+                TestState(result = "${model.title}, World!")
+            },
+            effectContext = UnconfinedTestDispatcher(testScheduler),
+        )
+
+        subject.launchIn(backgroundScope)
+        subject.emit(triggerAction)
+        effectStarted.await()
+        subject.emit(nextAction)
+
+        val expectedState = TestState(
+            result = "Updated, World!",
+        )
+
+        val state = withTimeoutOrNull(1.seconds) {
+            subject.state.first { it == expectedState }
+        }
+        effectRelease.complete(Unit)
+
+        assertEquals(expectedState, state)
     }
 }

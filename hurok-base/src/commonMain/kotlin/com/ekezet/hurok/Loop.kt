@@ -5,12 +5,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -64,7 +65,7 @@ abstract class Loop<out TState : Any, TModel : Any, in TArgs, TDependency, in TA
     private val scope: CoroutineScope
         @Throws(IllegalArgumentException::class)
         get() = if (!::_scope.isInitialized) {
-            error("Loop must be started. Please call startIn() first!")
+            error("Loop must be started. Please call launchIn() first!")
         } else {
             _scope
         }
@@ -103,17 +104,32 @@ abstract class Loop<out TState : Any, TModel : Any, in TArgs, TDependency, in TA
      * @return the coroutine [Job] launched
      */
     @Throws(IllegalArgumentException::class)
-    fun startIn(scope: CoroutineScope): Job {
+    fun launchIn(scope: CoroutineScope): Job {
         if (::_scope.isInitialized && _scope.isActive) {
             scope.cancel()
         }
         _scope = scope
-        return scope.launch {
-            actions
-                .onStart { onStart() }
-                .collect(::onNextAction)
-        }
+        return actions
+            .onStart { onStart() }
+            .onEach(::onNextAction)
+            .launchIn(scope)
     }
+
+    /**
+     * Start the loop in the given scope.
+     *
+     * @param scope the scope used to launch actions
+     * @return the coroutine [Job] launched
+     * @see launchIn
+     */
+    @Suppress("unused")
+    @Deprecated(
+        message = "Renamed to conform with standard library naming",
+        replaceWith = ReplaceWith(expression = "launchIn(scope)")
+    )
+    @Throws(IllegalArgumentException::class)
+    fun startIn(scope: CoroutineScope): Job =
+        launchIn(scope)
 
     /**
      * Attach this loop as a child to another loop.
@@ -128,11 +144,11 @@ abstract class Loop<out TState : Any, TModel : Any, in TArgs, TDependency, in TA
         container + this
     }
 
-    private suspend fun onNextAction(action: TAction) = coroutineScope {
+    private fun onNextAction(action: TAction) {
         val (updatedModel, triggeredEffects) = action.run { proceed(currentModel.value) }
         updatedModel?.let { new -> currentModel.update { new } }
-        val effects = triggeredEffects.takeIf { it.isNotEmpty() } ?: return@coroutineScope
-        launch(effectContext) {
+        val effects = triggeredEffects.takeIf { it.isNotEmpty() } ?: return
+        scope.launch(effectContext) {
             effects
                 .map { effect -> async { effect.run { trigger(dependency) } } }
                 .awaitAll()

@@ -32,7 +32,7 @@ class DslTest {
 
         // when
         backgroundScope.launch(UnconfinedTestDispatcher()) {
-            loop.startIn(this)
+            loop.launchIn(this)
             loop.emit { next(it.copy(title = "hello")) }
         }
 
@@ -66,7 +66,7 @@ class DslTest {
 
         // when
         backgroundScope.launch(UnconfinedTestDispatcher()) {
-            loop.startIn(this)
+            loop.launchIn(this)
             loop.applyArgs(TestArgs(title = "nothing"))
         }
 
@@ -93,7 +93,7 @@ class DslTest {
 
         // when
         backgroundScope.launch(UnconfinedTestDispatcher()) {
-            loop.startIn(this)
+            loop.launchIn(this)
             loop.emit { next(null, setOf(TestEffect { emit { next(it.copy(title = "hello")) } })) }
         }
 
@@ -124,7 +124,7 @@ class DslTest {
 
         // when
         backgroundScope.launch(UnconfinedTestDispatcher()) {
-            loop.startIn(this)
+            loop.launchIn(this)
             loop.applyArgs(TestArgs(title = "something"))
         }
 
