@@ -9,6 +9,8 @@ package com.ekezet.hurok
 fun interface ActionEmitter<TModel : Any, TDependency> {
     /**
      * Emit an action to change the state or trigger an effect.
+     *
+     * @param action the action to emit
      */
     fun emit(action: Action<TModel, TDependency>)
 }

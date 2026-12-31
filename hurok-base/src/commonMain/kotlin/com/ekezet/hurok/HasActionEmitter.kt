@@ -6,6 +6,10 @@ package com.ekezet.hurok
 interface HasActionEmitter {
     /**
      * Add a child emitter to this dependency.
+     *
+     * Called by [Loop.attachTo] when a child loop attaches to a parent loop.
+     *
+     * @param other the child emitter to add
      */
     operator fun plus(other: AnyActionEmitter)
 }

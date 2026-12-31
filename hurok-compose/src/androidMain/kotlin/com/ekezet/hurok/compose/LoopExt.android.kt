@@ -13,14 +13,15 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
- * Collects state values from this Loop as a State<TState> in a lifecycle aware manner.
+ * Collects state values from this Loop as a [State] in a lifecycle aware manner.
  *
- * @param TState
- * @param TModel
- * @param TArgs
- * @param TDependency
- * @param TAction
- * @return
+ * The initial value is the loop's latest state. Collection only happens while
+ * [lifecycleOwner] is at least in [minActiveState].
+ *
+ * @param lifecycleOwner the lifecycle owner to observe
+ * @param minActiveState the minimum lifecycle state for collecting
+ * @param context the coroutine context to collect in
+ * @return the loop state as a Compose [State]
  */
 @Composable
 @CoverageIgnore

@@ -10,14 +10,12 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
- * Collects state values from this Loop as a State<TState>.
+ * Collects state values from this Loop as a [State].
  *
- * @param TState
- * @param TModel
- * @param TArgs
- * @param TDependency
- * @param TAction
- * @return
+ * The initial value is the loop's latest state.
+ *
+ * @param context the coroutine context to collect in
+ * @return the loop state as a Compose [State]
  */
 @Composable
 @CoverageIgnore
